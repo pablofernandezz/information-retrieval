@@ -13,3 +13,6 @@ target/
 # ItelliJ IDEA
 .idea
 *.iml
+
+#indices
+indices_covid/

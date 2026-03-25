@@ -1,4 +1,91 @@
-# UDC - Recuperación de Información - Assignment
+Fernández Martí, Pablo
+
+# UDC - Recuperación de Información - Práctica 1 
+
+Repositorio correspondiente a la Práctica 1. 
+
+El objetivo es analizar, indexar y realizar búsquedas sobre la colección de documentos CORD-19 utilizando Apache Lucene.
+
+### Notas Importantes
+* **Datos e Índices:** Tal y como se especifica en el enunciado, el dataset original (`metadata.csv` y archivos JSON) y los índices generados **NO** están incluidos en este repositorio. Las rutas a estos recursos se deben proporcionar mediante argumentos por línea de comandos.
+* **Configuración Lucene:** Todas las pruebas y procesos de indexación/búsqueda se realizan utilizando el `StandardAnalyzer` y el modelo de Recuperación de Información por defecto de Lucene 9.8.0.
+
+---
+
+## Instrucciones de Ejecución
+
+Antes de ejecutar cualquier clase, es necesario compilar el proyecto usando Maven desde el directorio raíz del proyecto:
+```bash
+mvn clean compile
+```
+A continuación se detalla cómo ejecutar cada una de las tareas principales (T1 a T5). Todas las clases están dentro del paquete es.udc.fi.irudc.pri.covid.
+
+### Tarea 1: Indexación (Concurrente)
+
+Lee el dataset, filtra duplicados, gestiona la prioridad de los archivos JSON (PMC sobre PDF) e indexa los documentos utilizando hilos.
+
+    Clase: Indexer
+
+    Argumentos: <ruta_datos> <ruta_indice> <num_hilos> <store_full_text>
+
+    Ejemplo de ejecución:
+```bash
+mvn exec:java -Dexec.mainClass="es.udc.fi.irudc.pri.covid.Indexer" -Dexec.args="/home/pablo/UDC/3º/Computación/RI/Practica/cord-19_2020-07-16/2020-07-16/ ./indices_covid 8 true"
+```
+    (Nota: El parámetro store_full_text a true almacena tanto el texto como los vectores del full_text. A false, solo lo indexa).
+
+### Tarea 2: Búsqueda en un campo específico
+
+Utiliza QueryParser para buscar una consulta ("covid animal studies") en un campo concreto.
+
+    Clase: FieldSearcher
+
+    Argumentos: <ruta_indice_generado>
+
+    Ejemplo de ejecución:
+```bash
+mvn exec:java -Dexec.mainClass="es.udc.fi.irudc.pri.covid.FieldSearcher" -Dexec.args="./indices_covid/index_8_threads_store_true"
+```
+
+### Tarea 3: Búsqueda en múltiples campos
+
+Utiliza MultiFieldQueryParser combinando los campos title (SHOULD), abstract (MUST) y full_text (SHOULD).
+
+    Clase: MultiFieldSearcher
+
+    Argumentos: <ruta_indice_generado>
+
+    Ejemplo de ejecución:
+```bash
+mvn exec:java -Dexec.mainClass="es.udc.fi.irudc.pri.covid.MultiFieldSearcher" -Dexec.args="./indices_covid/index_8_threads_store_true"
+```
+
+
+### Tarea 4: Estadísticas de un documento específico
+
+Muestra el Top 10 de términos de un documento y campo concretos, ordenados por TF, IDF y TFxIDF.
+
+    Clase: TermStats
+
+    Argumentos: <ruta_indice_generado> <cord_uid> <campo>
+
+    Ejemplo de ejecución:
+```bash
+mvn exec:java -Dexec.mainClass="es.udc.fi.irudc.pri.covid.TermStats" -Dexec.args="./indices_covid/index_8_threads_store_true oa8vzf02 abstract"
+```
+
+### Tarea 5: Estadísticas globales de la colección
+
+Extrae métricas globales (Vocabulario total) y muestra los 10 términos más/menos específicos (DF) y con más/menos ocurrencias totales (TTF) para un campo.
+
+    Clase: CollectionStats
+
+    Argumentos: <ruta_indice_generado> <campo>
+
+    Ejemplo de ejecución:
+```bash
+mvn exec:java -Dexec.mainClass="es.udc.fi.irudc.pri.covid.CollectionStats" -Dexec.args="./indices_covid/index_8_threads_store_true abstract"
+```
 
 Template for the assignment of the Information Retrieval course - University of A Coruña (UDC)
 

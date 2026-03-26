@@ -34,6 +34,11 @@ mvn exec:java -Dexec.mainClass="es.udc.fi.irudc.pri.covid.Indexer" -Dexec.args="
 ```
     (Nota: El parámetro store_full_text a true almacena tanto el texto como los vectores del full_text. A false, solo lo indexa).
 
+  Tiempos de ejecución
+    1 thread : Tiempo total: 617134 ms = 10:21 min aprox.
+    4 threads: Tiempo total: 268647 ms = 04:33 min aprox.
+    4 threads: Tiempo total: 182927 ms = 03:07 min aprox.
+
 ### Tarea 2: Búsqueda en un campo específico
 
 Utiliza QueryParser para buscar una consulta ("covid animal studies") en un campo concreto.

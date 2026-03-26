@@ -29,10 +29,17 @@ public class MultiFieldSearcher {
         // ---------------------------------------------------------
         // Variables HARD-CODED
         // ---------------------------------------------------------
-        String queryString = "covid animal studies";
-        
+        String queryString = "covid animal studies";    
         //  buscar en tres campos a la vez
         String[] fields = {"title", "abstract", "full_text"};
+        //si aqui se pone un array de strings con varias consultas, se pueden hacer consultas booleanas complejas, por ejemplo:
+        // String[] queryStrings = {
+        //     "covid",
+        //     "animal",
+        //     "studies"
+        // };  
+        //depues al buscar se asocioan 1 a 1 covid -> title, animal -> abstract, studies -> full_text, y se pueden aplicar las cláusulas booleanas a cada una de ellas...
+
 
         // Lógica de las cláusulas
         // MUST: Tiene que aparecer si o so en ese campo.
@@ -40,9 +47,11 @@ public class MultiFieldSearcher {
         // MUST_NOT: No puede aparecer en ese campo.
         BooleanClause.Occur[] flags = {
             BooleanClause.Occur.SHOULD,  // title: Que sume puntos si esta en el título
-            BooleanClause.Occur.MUST,    // abstract: OBLIGATORIO que este en el abstract
+            BooleanClause.Occur.MUST,    // abstract: OBLIGATORIO que este en el abstract sino se descarta el documento
             BooleanClause.Occur.SHOULD   // full_text: Que sume puntos si esta en el texto completo
         };
+        //otras opciones: MUST_NOT: No puede aparecer en ese campo, si aparece se descarta el documento
+        //                FILTER:   Igual a MUST pero no afecta al score, sirve para evitar darle puntos de mas a un doc si repite el termino
 
         try (Directory dir = FSDirectory.open(indexPath);
              DirectoryReader reader = DirectoryReader.open(dir);

@@ -36,15 +36,14 @@ public class FieldSearcher {
         // abrir el índice para lectura
         try (Directory dir = FSDirectory.open(indexPath);
              DirectoryReader reader = DirectoryReader.open(dir);
-             Analyzer analyzer = new StandardAnalyzer()) {
+             Analyzer analyzer = new StandardAnalyzer()) {      //IMPORTANTE: se tiene que usar el mismo analizador que se usó para indexar, si no, la consulta no se analizará de la misma forma y no se encontrarán resultados
 
             // crear el buscador (IndexSearcher)
             IndexSearcher searcher = new IndexSearcher(reader);
 
-            // usar  QueryParser para un campo específico
+            // usar  QueryParser para analizar la consulta, se le indica el campo por defecto y el analizador a usar
             QueryParser parser = new QueryParser(searchField, analyzer);
-            
-            // pasar texto (String) a una query lucene
+            // pasar texto (String) a una query lucene 
             Query query = parser.parse(queryString);
             
             System.out.println("Buscando la consulta: '" + queryString + "'");
@@ -52,7 +51,7 @@ public class FieldSearcher {
 
             // ejecutar la búsqueda 
             int topK = 10;
-            TopDocs topDocs = searcher.search(query, topK);
+            TopDocs topDocs = searcher.search(query, topK);     //devuelve objeto TopDocs con los 10 mejores resultados
             
             System.out.println("Total de documentos que coinciden: " + topDocs.totalHits.value);
             System.out.println("Mostrando los " + topK + " mejores resultados:\n");
@@ -62,7 +61,7 @@ public class FieldSearcher {
             for (int i = 0; i < topDocs.scoreDocs.length; i++) {
                 ScoreDoc scoreDoc = topDocs.scoreDocs[i];
                 
-                // documento real usando su ID interno de Lucene
+                // documento real usando su ID interno de Lucene,  lucene no entiende de cord_uid, sino de un ID interno que asigna a cada documento, para recuperar el cord_uid hay que recuperar el documento completo y leer su campo cord_uid
                 Document doc = reader.storedFields().document(scoreDoc.doc);
                 
                 String cordUid = doc.get("cord_uid");

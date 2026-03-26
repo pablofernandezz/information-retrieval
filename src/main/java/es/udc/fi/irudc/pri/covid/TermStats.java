@@ -68,7 +68,7 @@ public class TermStats {
                 System.out.println("No hay vectores de términos almacenados para el campo '" + field + "' en este documento. Asegúrate de haber indexado con la 'V'.");
                 return;
             }
-
+            
             TermsEnum termsEnum = vector.iterator();
             BytesRef text;
             List<TermStatsRecord> statsList = new ArrayList<>();

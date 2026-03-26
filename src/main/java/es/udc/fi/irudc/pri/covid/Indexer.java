@@ -55,7 +55,7 @@ public class Indexer {
         // configurar lucene
         try {
             System.out.println("Leyendo metadata.csv...");
-            List<Article> allArticles = ObjectReaderUtils.readAllValues(csvPath, csvReader);
+            List<Article> allArticles = ObjectReaderUtils.readAllValues(csvPath, csvReader);    //lee todo el csv y lo convierte en una lista de objetos
             System.out.println("Se han leído " + allArticles.size() + " filas del CSV.");
 
             //filtrar duplicados por cor_uid
@@ -64,14 +64,14 @@ public class Indexer {
 
             //nombrar la carpeta final según los parámetros para poder comparar el tamaño después
             String folderName = "index_" + numThreads + "_threads_store_" + storeFullText;
-            Path currentIndexPath = indexPathBase.resolve(folderName);
+            Path currentIndexPath = indexPathBase.resolve(folderName);      //devueleve la ruta final
             
             System.out.println("\n--------------------------------------------------");
             System.out.println("Iniciando indexación...");
             System.out.println("Hilos: " + numThreads + " | Almacenar full-text: " + storeFullText);
             
             long startTime = System.currentTimeMillis();
-            // Pasamos los nuevos parámetros a la función
+            // Pasamos los nuevos parámetros a la función y medimos el tiempo con endTime - startTime al finalizar
             indexWithThreads(uniqueArticles, currentIndexPath, datasetPath, numThreads, storeFullText);
             long endTime = System.currentTimeMillis();
             
@@ -87,30 +87,30 @@ public class Indexer {
 
     // Recorre toda la lista de articulos y elimina los repetidos (mismo cord_uid)
     private static List<Article> filterDuplicates(List<Article> articles) {
-        Set<String> seenUids = new HashSet<>();
+        Set<String> seenUids = new HashSet<>();     //hashSet es rapidisimo para buscar si un elemento ya existe
         List<Article> unique = new ArrayList<>();
         
         for (Article article : articles) {
             String uid = article.cordUid();
             if (uid != null && !uid.isEmpty() && !seenUids.contains(uid)) { //si esta vacio/es nulo o ya lo hemos visto no se añade
-                seenUids.add(uid);
-                unique.add(article);
+                seenUids.add(uid);          //añadimos cord_uid al hashset de vistos para despues poder comprobar rapido si ya esta
+                unique.add(article);        //se añade tambien a la lista que es lo que devolvemos al final
             }
         }
-        return unique;
+        return unique;      //devolvemos la lista sin duplicados
     }
 
     // logica para indexar usando un pool de hilos.
     private static void indexWithThreads(List<Article> articles, Path indexPath, Path datasetPath, int numThreads, boolean storeFullText) throws IOException {
         
         try (Directory dir = FSDirectory.open(indexPath);
-             Analyzer analyzer = new StandardAnalyzer()) {
+             Analyzer analyzer = new StandardAnalyzer()) {      //standard analyzer es el más común, se encarga de tokenizar el texto, quitar stop words, etc
 
             IndexWriterConfig iwc = new IndexWriterConfig(analyzer);
-            iwc.setOpenMode(IndexWriterConfig.OpenMode.CREATE);
+            iwc.setOpenMode(IndexWriterConfig.OpenMode.CREATE);     //si ya existe el índice lo borra y crea uno nuevo, CREATE_OR_APPEND para añadir a uno existente
             
-            FieldType vectorFieldType = new FieldType(TextField.TYPE_STORED);
-            vectorFieldType.setStoreTermVectors(true);
+            FieldType vectorFieldType = new FieldType(TextField.TYPE_STORED);   //creando un nuevo FieldType que: es indexado (se puede buscar), tokenizado (dividido en terminos), almacenado (se puede recuperar el texto original)
+            vectorFieldType.setStoreTermVectors(true);                   // necesario para poder recuperar terminos y posiciones
 
             //Nota importante: el IndexWriter es thread-safe, por lo que podemos compartirlo entre los hilos. Cada hilo se encargará de procesar un artículo y añadirlo al índice usando el mismo IndexWriter.
             try (IndexWriter writer = new IndexWriter(dir, iwc)) {
@@ -120,7 +120,7 @@ public class Indexer {
                 int totalArticles = articles.size();
                 
                 for (Article article : articles) {
-                    executor.submit(() -> {
+                    executor.submit(() -> {     //no ejecuta la tarea directamente, solo la añade a una cola, el pool de hilos se encarga de ejecutarla cuando se libera un hilo
                         try {
                             processAndIndexArticle(article, writer, datasetPath, vectorFieldType, count, totalArticles, storeFullText);
                         } catch (Exception e) {
@@ -129,9 +129,9 @@ public class Indexer {
                     });
                 }
                 
-                executor.shutdown();
+                executor.shutdown();        //indica que no se añadiran mas tareas
                 try {
-                    executor.awaitTermination(2, TimeUnit.HOURS);
+                    executor.awaitTermination(2, TimeUnit.HOURS);   //espera a que terminen todas las tareas, con un timeout por si algo se queda colgado
                 } catch (InterruptedException e) {
                     System.err.println("La indexación fue interrumpida.");
                 }
@@ -144,10 +144,10 @@ public class Indexer {
         Document doc = new Document();
         
         //Lucene indexa el texto como un bloque exacto e indivisible
-        doc.add(new StringField("cord_uid", article.cordUid(), Field.Store.YES));
+        doc.add(new StringField("cord_uid", article.cordUid(), Field.Store.YES));                   //StringField no se tokeniza, se guarda como un unico termino, solo se puede buscar por e valor exacto 
 
         if (article.title() != null) {
-            doc.add(new Field("title", article.title(), vectorFieldType));
+            doc.add(new Field("title", article.title(), vectorFieldType));                          //Field, depende de la configuracion de antes         
         }
         if (article.authors() != null) {
             doc.add(new Field("authors", article.authors(), vectorFieldType));
@@ -155,13 +155,11 @@ public class Indexer {
         if (article.abstractText() != null) {
             doc.add(new Field("abstract", article.abstractText(), vectorFieldType));
         }
-        
         if (article.publishTime() != null) {
             doc.add(new StringField("publish_time", article.publishTime(), Field.Store.YES));
         }
-        //texto, lo pasa a minúsculas, quita signos de puntuación y lo divide en palabras (tokens)
         if (article.journal() != null) {
-            doc.add(new TextField("journal", article.journal(), Field.Store.YES));
+            doc.add(new TextField("journal", article.journal(), Field.Store.YES));                  //TextField se tokeniza se analiza (lowercase, stop words, etc), se puede buscar por terminos individuales
         }
         if (article.doi() != null) {
             doc.add(new StringField("doi", article.doi(), Field.Store.YES));

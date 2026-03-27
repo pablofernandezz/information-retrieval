@@ -27,31 +27,15 @@ public class MultiFieldSearcher {
         Path indexPath = Paths.get(args[0]);
 
         // ---------------------------------------------------------
-        // Variables HARD-CODED
+        // Variables HARD-CODED (modificadas para la nueva consulta)
         // ---------------------------------------------------------
-        String queryString = "covid animal studies";    
-        //  buscar en tres campos a la vez
-        String[] fields = {"title", "abstract", "full_text"};
-        //si aqui se pone un array de strings con varias consultas, se pueden hacer consultas booleanas complejas, por ejemplo:
-        // String[] queryStrings = {
-        //     "covid",
-        //     "animal",
-        //     "studies"
-        // };  
-        //depues al buscar se asocioan 1 a 1 covid -> title, animal -> abstract, studies -> full_text, y se pueden aplicar las cláusulas booleanas a cada una de ellas...
-
-
-        // Lógica de las cláusulas
-        // MUST: Tiene que aparecer si o so en ese campo.
-        // SHOULD: Si aparece en ese campo suma puntos (score), pero no es obligatorio.
-        // MUST_NOT: No puede aparecer en ese campo.
+        // Queremos: documentos que NO tengan 'biorxiv' en 'license' y SI tengan 'coronavirus spike protein' en 'full_text'
+        String[] fields = {"license", "full_text"};
+        String[] queryStrings = {"biorxiv", "coronavirus spike protein"};
         BooleanClause.Occur[] flags = {
-            BooleanClause.Occur.SHOULD,  // title: Que sume puntos si esta en el título
-            BooleanClause.Occur.MUST,    // abstract: OBLIGATORIO que este en el abstract sino se descarta el documento
-            BooleanClause.Occur.SHOULD   // full_text: Que sume puntos si esta en el texto completo
+            BooleanClause.Occur.MUST_NOT, // license: NO debe contener 'biorxiv'
+            BooleanClause.Occur.MUST      // full_text: DEBE contener 'coronavirus spike protein'
         };
-        //otras opciones: MUST_NOT: No puede aparecer en ese campo, si aparece se descarta el documento
-        //                FILTER:   Igual a MUST pero no afecta al score, sirve para evitar darle puntos de mas a un doc si repite el termino
 
         try (Directory dir = FSDirectory.open(indexPath);
              DirectoryReader reader = DirectoryReader.open(dir);
@@ -59,11 +43,8 @@ public class MultiFieldSearcher {
 
             IndexSearcher searcher = new IndexSearcher(reader);
 
-            // metodo estático parse del MultiFieldQueryParser para aplicar las cláusulas
-            Query query = MultiFieldQueryParser.parse(queryString, fields, flags, analyzer);
-            
-            System.out.println("Buscando la consulta: '" + queryString + "'");
-            System.out.println("En los campos: title (SHOULD), abstract (MUST), full_text (SHOULD)");
+            // Usamos el método parse para aplicar las cláusulas
+            Query query = MultiFieldQueryParser.parse(queryStrings, fields, flags, analyzer);
             System.out.println("Consulta final interpretada por Lucene: " + query.toString());
             System.out.println("\n");
 

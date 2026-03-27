@@ -17,5 +17,6 @@ public record Article(
     String license,
     // atributos para saber donde esta el texto completo
     String pdf_json_files,
-    String pmc_json_files
+    String pmc_json_files,
+    @JsonProperty("who_covidence_id") String whoCovidenceId
 ) {}

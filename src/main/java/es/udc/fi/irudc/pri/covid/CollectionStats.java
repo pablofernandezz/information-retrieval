@@ -48,6 +48,10 @@ public class CollectionStats {
 
             long totalUniqueTerms = 0; // contar el tamaño del vocabulario
 
+            // Variables para contar terminos con ocurrencias especificas
+            long termsWithOneOccurrence = 0;
+            long termsWithTwoOccurrences = 0;
+
             // recorrer el diccionario completo de Lucene para ese campo
             while ((text = termsEnum.next()) != null) {
                 String termString = text.utf8ToString();
@@ -60,6 +64,13 @@ public class CollectionStats {
                 
                 statsList.add(new TermCollectionStats(termString, df, ttf));
                 totalUniqueTerms++;
+
+                // Contar términos con ocurrencias específicas
+                if (ttf == 1) {
+                    termsWithOneOccurrence++;
+                } else if (ttf == 2) {
+                    termsWithTwoOccurrences++;
+                }
             }
 
             // información general
@@ -69,6 +80,10 @@ public class CollectionStats {
             System.out.println("ESTADÍSTICAS GLOBALES DEL CAMPO: " + field.toUpperCase());
             System.out.println("Número de términos ÚNICOS (Vocabulario): " + totalUniqueTerms);
             System.out.println("Número TOTAL de ocurrencias sumadas: " + (sumTotalTermFreq == -1 ? "No disponible" : sumTotalTermFreq));
+            System.out.println("Número de términos que ocurren 1 vez: " + termsWithOneOccurrence);
+            System.out.printf("Proporción de términos que ocurren 1 vez: %.2f%%\n", (termsWithOneOccurrence * 100.0 / totalUniqueTerms));
+            System.out.println("Número de términos que ocurren 2 veces: " + termsWithTwoOccurrences);
+            System.out.printf("Proporción de términos que ocurren 2 veces: %.2f%%\n", (termsWithTwoOccurrences * 100.0 / totalUniqueTerms));
             System.out.println("==================================================\n");
 
             // Crear comparadores (en caso de empate, ordenamos alfabeticamente por el termino)

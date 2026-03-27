@@ -72,7 +72,13 @@ public class Indexer {
             
             long startTime = System.currentTimeMillis();
             // Pasamos los nuevos parámetros a la función y medimos el tiempo con endTime - startTime al finalizar
-            indexWithThreads(uniqueArticles, currentIndexPath, datasetPath, numThreads, storeFullText);
+            // filtrar los articulos para solo guardar los que acaban en '1' antes de pasarlos al indexador.
+            List<Article> filteredArticles = uniqueArticles.stream()
+                .filter(article -> article.whoCovidenceId() != null && article.whoCovidenceId().endsWith("1"))
+                .toList();
+            System.out.println("Artículos filtrados a indexar: " + filteredArticles.size());
+
+            indexWithThreads(filteredArticles, currentIndexPath, datasetPath, numThreads, storeFullText);
             long endTime = System.currentTimeMillis();
             
             System.out.println("Tiempo total: " + (endTime - startTime) + " ms");
@@ -169,6 +175,10 @@ public class Indexer {
         }
         if (article.license() != null) {
             doc.add(new StringField("license", article.license(), Field.Store.YES));
+        }
+        // añadir el campo al documento
+        if (article.whoCovidenceId() != null) {
+            doc.add(new StringField("who_covidence_id", article.whoCovidenceId(), Field.Store.YES));
         }
 
         String jsonRelativePath = getBestJsonPath(article);

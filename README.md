@@ -92,6 +92,119 @@ Extrae métricas globales (Vocabulario total) y muestra los 10 términos más/me
 mvn exec:java -Dexec.mainClass="es.udc.fi.irudc.pri.covid.CollectionStats" -Dexec.args="./indices_covid/index_8_threads_store_true abstract"
 ```
 
+# Práctica 2: Evaluación de Sistemas de Recuperación (TREC)
+
+Para esta práctica, la lectura de ficheros y el cálculo matemático de las métricas se ha separado en dos clases auxiliares (DataLoader.java y Metrics.java) para favorecer un diseño limpio y menos repetitivo.
+
+### Tarea 1: Búsqueda y Generación de Run (Search)
+
+Procesa un archivo XML con consultas (Topics), aplica el modelo LM Jelinek-Mercer con un Lambda determinado y exporta los 100 mejores resultados en formato estándar TREC.
+
+Clase: Search
+```bash
+Argumentos: <ruta_indice> <ruta_topics_xml> <fichero_salida.txt> <campo> <rango_queries(ej:1-50)> <lambda> <run_id>
+```
+Ejemplo de ejecución:
+```bash
+mvn exec:java -Dexec.mainClass="es.udc.fi.irudc.pri.covid.Search" -Dexec.args="./indices_covid/index_8_threads_store_true topics-rnd5.xml resultados_abstract_l05.txt abstract 1-50 0.5 RUN-ABS-0.5"
+```
+
+### Tarea 2: Evaluación (Eval)
+
+Cruza un archivo de resultados generado en la T1 con los juicios humanos (qrels) para calcular la media de P@10, R@10, MAP@10, MAP@100, NDCG@10 y NDCG@100 de un conjunto de queries. Para el NDCG, se aplica estrictamente la fórmula de la Sección 8.4.3 de Croft et al.
+
+Clase: Eval
+```bash
+Argumentos: <ruta_qrels.txt> <ruta_resultados.txt>
+```
+Ejemplo de ejecución:
+```bash
+mvn exec:java -Dexec.mainClass="es.udc.fi.irudc.pri.covid.Eval" -Dexec.args="qrels-covid.txt resultados_abstract_l05.txt"
+```
+
+    Qrels cargados. Topics con juicios: 50
+    Resultados cargados. Topics respondidos: 50
+
+    ================ RESULTADOS MEDIOS (50 topics) ================
+    P@10      : 0,5720
+    R@10      : 0,0137
+    MAP@10    : 0,0107
+    MAP@100   : 0,0575
+    NDCG@10   : 0,4871
+    NDCG@100  : 0,3841
+    ===============================================================
+
+### Tarea 3: Valores Óptimos (BestValues)
+
+Automatiza la evaluación iterando distintos valores de Lambda (0.01 a 1.0) sobre los campos title, abstract y full_text para encontrar la mejor puntuación de MAP@100 y NDCG@100.
+
+Clase: BestValues
+```bash
+Argumentos: <ruta_indice> <ruta_topics.xml> <ruta_qrels.txt>
+```
+Ejemplo de ejecución:
+```bash
+mvn exec:java -Dexec.mainClass="es.udc.fi.irudc.pri.covid.BestValues" -Dexec.args="./indices_covid/index_8_threads_store_true topics-rnd5.xml qrels-covid.txt"
+```
+    Resultados Óptimos para 50 Topics:
+    Iniciando búsqueda de los mejores valores (MAP@100 y NDCG@100)...
+
+    CAMPO: TITLE     
+      Mejor MAP@100  : 0,0452 (obtenido con Lambda = 0,40)
+      Mejor NDCG@100 : 0,3265 (obtenido con Lambda = 0,60)
+    ---------------------------------------------------------
+    CAMPO: ABSTRACT  
+      Mejor MAP@100  : 0,0576 (obtenido con Lambda = 0,60)
+      Mejor NDCG@100 : 0,3850 (obtenido con Lambda = 0,30)
+    ---------------------------------------------------------
+    CAMPO: FULL_TEXT 
+      Mejor MAP@100  : 0,0520 (obtenido con Lambda = 0,80)
+      Mejor NDCG@100 : 0,3638 (obtenido con Lambda = 0,70)
+    ---------------------------------------------------------
+
+### Tarea 4: Dificultad de Consultas (RankQueries)
+
+Analiza y clasifica las consultas por orden de dificultad (de más fáciles a más difíciles) en base a la puntuación obtenida en una métrica concreta.
+
+Clase: RankQueries
+```bash
+Argumentos: <ruta_qrels.txt> <ruta_resultados.txt> <metrica> <rango_queries>
+```
+Ejemplo de ejecución:
+```bash
+mvn exec:java -Dexec.mainClass="es.udc.fi.irudc.pri.covid.RankQueries" -Dexec.args="qrels-covid.txt resultados_abstract_l05.txt NDCG@100 1-50"
+```
+
+### Tarea 5: Matriz de Correlación (MetricCorrelation)
+
+Calcula y genera una matriz de correlación Kendall Tau-b usando la librería Apache Commons Math para estudiar el grado de acuerdo en la clasificación de dificultad entre las 6 métricas estudiadas.
+
+Clase: MetricCorrelation
+```bash
+Argumentos: <ruta_qrels.txt> <ruta_resultados.txt> <rango_queries>
+```
+Ejemplo de ejecución:
+```bash
+mvn exec:java -Dexec.mainClass="es.udc.fi.irudc.pri.covid.MetricCorrelation" -Dexec.args="qrels-covid.txt resultados_abstract_l05.txt 1-50"
+```
+
+    Matriz de Correlación Kendall Tau-b Obtenida:
+
+    MATRIZ DE CORRELACIÓN KENDALL TAU-B (50 queries evaluadas)
+    Rango: Valores entre -1 (Total desacuerdo) y 1 (Total acuerdo).
+
+              | P@10      | R@10      | MAP@10    | MAP@100   | NDCG@10   | NDCG@100  |
+    ------------------------------------------------------------------------------
+    P@10      | 1.0000    | 0,5910    | 0,6969    | 0,6540    | 0,8148    | 0,6044    |
+    R@10      | 0,5910    | 1.0000    | 0,8333    | 0,5602    | 0,5588    | 0,3152    |
+    MAP@10    | 0,6969    | 0,8333    | 1.0000    | 0,5896    | 0,6928    | 0,4067    |
+    MAP@100   | 0,6540    | 0,5602    | 0,5896    | 1.0000    | 0,6223    | 0,7029    |
+    NDCG@10   | 0,8148    | 0,5588    | 0,6928    | 0,6223    | 1.0000    | 0,6092    |
+    NDCG@100  | 0,6044    | 0,3152    | 0,4067    | 0,7029    | 0,6092    | 1.0000    |
+    ------------------------------------------------------------------------------
+
+---
+
 Template for the assignment of the Information Retrieval course - University of A Coruña (UDC)
 
 The template includes code examples for reading CSV and JSON files. The structure of the CSV and JSON files is similar to the assigment.

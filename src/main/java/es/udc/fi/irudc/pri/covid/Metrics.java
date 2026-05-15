@@ -37,11 +37,14 @@ public class Metrics {
         return sumPrecision / totalRelevant;
     }
 
+    //en este codigo se pide cambiar la relevancia a 0 si no relevante y 1, 2 como relevantes
     public static double calculateNDCG(List<String> docs, Map<String, Integer> qrels, int k) {
         double dcg = 0;
         int limit = Math.min(k, docs.size());
         for (int i = 0; i < limit; i++) {
             int rel = qrels.getOrDefault(docs.get(i), 0);
+            // cambiar la relevancia a 0 si no relevante y 1, 2 como relevantes
+            rel = (rel > 0) ? 1 : 0;
             if (i == 0) dcg += rel;
             else        dcg += rel / (Math.log(i + 1) / Math.log(2));
         }
@@ -60,6 +63,15 @@ public class Metrics {
         return (idcg == 0) ? 0 : dcg / idcg;
     }
 
+    public static double calculateRR(List<String> docs, Map<String, Integer> qrels) {
+        for (int i = 0; i < docs.size(); i++) {
+            if (qrels.getOrDefault(docs.get(i), 0) > 0) {
+                return 1.0 / (i + 1);
+            }
+        }
+        return 0;
+    }
+
     public static double calculateMetric(String metric, List<String> docs,
                                          Map<String, Integer> qrels, long totalRelevant) {
         switch (metric.toUpperCase()) {
@@ -67,8 +79,9 @@ public class Metrics {
             case "R@10":     return calculateRecall(docs, qrels, 10, totalRelevant);
             case "MAP@10":   return calculateAP(docs, qrels, 10, totalRelevant);
             case "MAP@100":  return calculateAP(docs, qrels, 100, totalRelevant);
-            case "NDCG@10":  return calculateNDCG(docs, qrels, 10);
-            case "NDCG@100": return calculateNDCG(docs, qrels, 100);
+            case "binNDCG@10":  return calculateNDCG(docs, qrels, 10);
+            case "binNDCG@100": return calculateNDCG(docs, qrels, 100);
+            case "RR":       return calculateRR(docs, qrels);
             default: throw new IllegalArgumentException("Métrica no reconocida: " + metric);
         }
     }

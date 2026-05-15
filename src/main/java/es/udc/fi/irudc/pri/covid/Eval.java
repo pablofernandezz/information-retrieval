@@ -27,6 +27,7 @@ public class Eval {
         double sumP10 = 0, sumR10 = 0;
         double sumMAP10 = 0, sumMAP100 = 0;
         double sumNDCG10 = 0, sumNDCG100 = 0;
+        double sumRR = 0;
         int evaluatedTopics = 0;
 
         for (Integer topicId : results.keySet()) {
@@ -43,6 +44,7 @@ public class Eval {
             sumMAP100 += Metrics.calculateAP       (docs, topicQrels, 100, totalRelevant);
             sumNDCG10 += Metrics.calculateNDCG     (docs, topicQrels, 10);
             sumNDCG100+= Metrics.calculateNDCG     (docs, topicQrels, 100);
+            sumRR     += Metrics.calculateRR       (docs, topicQrels);
             evaluatedTopics++;
         }
 
@@ -56,8 +58,9 @@ public class Eval {
         System.out.printf("R@10      : %.4f\n", sumR10    / evaluatedTopics);
         System.out.printf("MAP@10    : %.4f\n", sumMAP10  / evaluatedTopics);
         System.out.printf("MAP@100   : %.4f\n", sumMAP100 / evaluatedTopics);
-        System.out.printf("NDCG@10   : %.4f\n", sumNDCG10 / evaluatedTopics);
-        System.out.printf("NDCG@100  : %.4f\n", sumNDCG100/ evaluatedTopics);
+        System.out.printf("binNDCG@10   : %.4f\n", sumNDCG10 / evaluatedTopics);
+        System.out.printf("binNDCG@100  : %.4f\n", sumNDCG100/ evaluatedTopics);
+        System.out.printf("RR        : %.4f\n", sumRR     / evaluatedTopics);
         System.out.println("===============================================================");
     }
 }
